@@ -1,0 +1,745 @@
+<title>物販利益計算ツール</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  /* layout: one column — input card, then result card; side by side from 820px up */
+  :root {
+    --bg: #f5f8f9;
+    --surface: #ffffff;
+    --surface-2: #eef3f5;
+    --line: #d7e1e5;
+    --line-strong: #b9c9ce;
+    --fg: #15242a;
+    --fg-muted: #5b7078;
+    --accent: #0d6e72;
+    --accent-soft: #dff0f0;
+    --good: #16794a;
+    --warn: #8f5405;
+    --warn-soft: #fdf0dd;
+    --bad: #b0241d;
+    --chip-fg: #ffffff;
+    --font-sans: "Noto Sans JP", system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    --font-num: "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1518;
+      --surface: #152126;
+      --surface-2: #1d2c32;
+      --line: #2a3b42;
+      --line-strong: #3b5159;
+      --fg: #e5eef0;
+      --fg-muted: #91a7af;
+      --accent: #58b9bc;
+      --accent-soft: #15333a;
+      --good: #4ec38a;
+      --warn: #e2a85c;
+      --warn-soft: #30261a;
+      --bad: #f08a82;
+      --chip-fg: #0d1518;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0d1518;
+    --surface: #152126;
+    --surface-2: #1d2c32;
+    --line: #2a3b42;
+    --line-strong: #3b5159;
+    --fg: #e5eef0;
+    --fg-muted: #91a7af;
+    --accent: #58b9bc;
+    --accent-soft: #15333a;
+    --good: #4ec38a;
+    --warn: #e2a85c;
+    --warn-soft: #30261a;
+    --bad: #f08a82;
+    --chip-fg: #0d1518;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 56px;
+  }
+
+  /* ---- masthead ---- */
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: .78rem;
+    letter-spacing: .09em;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+  }
+  .brand b { color: var(--accent); font-weight: 700; letter-spacing: .06em; }
+
+  h1 {
+    font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.1rem);
+    line-height: 1.3;
+    font-weight: 700;
+    margin: 6px 0 8px;
+    text-wrap: balance;
+  }
+  .lede {
+    color: var(--fg-muted);
+    margin: 0 0 24px;
+    max-width: 62ch;
+    font-size: .94rem;
+  }
+
+  /* ---- tabs ---- */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+  }
+  .tabs button {
+    flex: 1 1 0;
+    min-width: max-content;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--fg-muted);
+    font: 500 .9rem/1.4 var(--font-sans);
+    padding: 9px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  .tabs button:hover { color: var(--fg); }
+  .tabs button[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,.07);
+  }
+  .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* ---- panels ---- */
+  .cols { display: grid; gap: 18px; }
+  @media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 7fr) minmax(0, 8fr); align-items: start; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 18px;
+    min-width: 0;
+  }
+  .card > h2 {
+    font-size: .74rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    font-weight: 700;
+    margin: 0 0 14px;
+  }
+
+  /* ---- fields ---- */
+  .field { margin-bottom: 13px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: .83rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    margin-bottom: 5px;
+  }
+  .field .hint { font-weight: 400; font-size: .76rem; }
+
+  .inputbox { position: relative; display: block; }
+  .inputbox > span {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 11px;
+    color: var(--fg-muted);
+    font-size: .9rem;
+    pointer-events: none;
+  }
+  .inputbox > span.suf { left: auto; right: 11px; }
+
+  input[type="number"], select {
+    width: 100%;
+    appearance: none;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--fg);
+    font: 500 1rem/1.5 var(--font-num);
+    font-variant-numeric: tabular-nums;
+    padding: 9px 11px;
+  }
+  input[type="number"] { text-align: right; padding-left: 30px; }
+  .has-suf input[type="number"] { padding-right: 34px; }
+  select {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    text-align: left;
+    background-image: linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%), linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%);
+    background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 32px;
+  }
+  input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .two { grid-template-columns: 1fr; } }
+
+  /* ---- headline result ---- */
+  .headline { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 4px; }
+  .headline .big {
+    font: 700 clamp(2rem, 1.4rem + 3.4vw, 2.9rem)/1 var(--font-num);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+  }
+  .headline .big.pos { color: var(--accent); }
+  .headline .big.neg { color: var(--bad); }
+  .headline .unit { font-size: .8rem; color: var(--fg-muted); padding-bottom: .35em; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 700 .84rem/1 var(--font-num);
+    font-variant-numeric: tabular-nums;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+  .pill.good { background: var(--accent-soft); color: var(--accent); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad  { background: var(--warn-soft); color: var(--bad); }
+  .pill small { font: 500 .74rem/1 var(--font-sans); opacity: .85; }
+
+  .headnote { color: var(--fg-muted); font-size: .82rem; margin: 2px 0 16px; }
+
+  /* ---- breakdown ---- */
+  .bd { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .bd th, .bd td { padding: 7px 0; text-align: left; font-weight: 400; font-size: .89rem; }
+  .bd td { text-align: right; font-family: var(--font-num); font-weight: 500; }
+  .bd tr + tr th, .bd tr + tr td { border-top: 1px solid var(--line); }
+  .bd .minus td { color: var(--bad); }
+  .bd .total th, .bd .total td { border-top: 2px solid var(--line-strong); font-weight: 700; padding-top: 9px; }
+  .bd .total td { font-size: 1.05rem; }
+  .bd .sub th, .bd .sub td { color: var(--fg-muted); font-size: .82rem; }
+  .bd .sub th { padding-left: 12px; }
+
+  /* ---- comparison ---- */
+  .cmp { display: grid; gap: 2px; }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    min-width: 0;
+  }
+  .row:first-child { border-radius: 10px 10px 0 0; }
+  .row:last-child { border-radius: 0 0 10px 10px; }
+  .row.best { background: var(--accent-soft); }
+  .row .who { font-weight: 700; font-size: .95rem; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .row .sub { color: var(--fg-muted); font-size: .76rem; font-weight: 400; }
+  .row .amt {
+    font: 700 1.25rem/1.2 var(--font-num);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .row .amt.neg { color: var(--bad); }
+  .row .amt em { font: 500 .76rem/1 var(--font-num); font-style: normal; color: var(--fg-muted); display: block; margin-top: 3px; }
+  .row .track { grid-column: 1 / -1; height: 7px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .row .bar { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .row .bar.neg { background: var(--bad); }
+  .chip {
+    font: 700 .68rem/1 var(--font-sans);
+    letter-spacing: .04em;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: var(--accent);
+    color: var(--chip-fg);
+  }
+
+  /* ---- notices ---- */
+  .notice {
+    display: flex;
+    gap: 9px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    border-radius: 9px;
+    padding: 11px 13px;
+    font-size: .83rem;
+    line-height: 1.6;
+    margin-top: 16px;
+  }
+  .notice b { display: block; font-size: .85rem; }
+  .notice svg { flex: 0 0 auto; margin-top: 3px; }
+
+  .mallnote { color: var(--fg-muted); font-size: .8rem; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+
+  /* ---- footer ---- */
+  footer { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--fg-muted); font-size: .82rem; }
+  footer h3 { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-muted); margin: 0 0 8px; }
+  footer ul { margin: 0 0 20px; padding-left: 1.2em; }
+  footer li { margin-bottom: 4px; }
+  footer a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  .cta {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+    color: var(--fg);
+  }
+  .cta b { display: block; margin-bottom: 3px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><b>なぎさデザイン</b><span>物販セラー向けツール</span></div>
+    <h1>物販の利益を、売る前に計算する</h1>
+    <p class="lede">Amazon・楽天市場・メルカリの販売手数料を料率表から引いて、1商品あたりの利益と利益率を出します。売値から利益を出す／目標利益率から売値を逆算する／3モールを並べて比べる、の3通りで使えます。</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="計算の種類">
+    <button role="tab" id="tab-profit" aria-controls="panel-profit" aria-selected="true">利益を出す</button>
+    <button role="tab" id="tab-price" aria-controls="panel-price" aria-selected="false">売値を逆算する</button>
+    <button role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false">3モールを比べる</button>
+  </div>
+
+  <div class="cols">
+    <section class="card" aria-label="入力">
+      <h2>入力</h2>
+
+      <div class="field">
+        <label for="cost">仕入れ原価 <span class="hint">／ 税込</span></label>
+        <span class="inputbox"><span>¥</span><input type="number" id="cost" min="0" step="1" value="1200" inputmode="numeric"></span>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="ship">送料・配送費</label>
+          <span class="inputbox"><span>¥</span><input type="number" id="ship" min="0" step="1" value="350" inputmode="numeric"></span>
+        </div>
+        <div class="field">
+          <label for="other">その他経費</label>
+          <span class="inputbox"><span>¥</span><input type="number" id="other" min="0" step="1" value="50" inputmode="numeric"></span>
+        </div>
+      </div>
+
+      <div class="field" id="f-price">
+        <label for="price">販売価格 <span class="hint">／ 税込</span></label>
+        <span class="inputbox"><span>¥</span><input type="number" id="price" min="0" step="1" value="2980" inputmode="numeric"></span>
+      </div>
+
+      <div class="field" id="f-target" hidden>
+        <label for="target">目標利益率</label>
+        <span class="inputbox has-suf"><span>%</span><span class="suf">%</span><input type="number" id="target" min="0" max="95" step="0.5" value="25" inputmode="decimal"></span>
+      </div>
+
+      <div class="two" id="f-single">
+        <div class="field">
+          <label for="mall">モール</label>
+          <select id="mall"></select>
+        </div>
+        <div class="field">
+          <label for="cat" id="cat-label">カテゴリ</label>
+          <select id="cat"></select>
+        </div>
+      </div>
+
+      <div class="two" id="f-multi" hidden>
+        <div class="field">
+          <label for="acat">Amazon カテゴリ</label>
+          <select id="acat"></select>
+        </div>
+        <div class="field">
+          <label for="rplan">楽天 出店プラン</label>
+          <select id="rplan"></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="panel-profit" role="tabpanel" aria-labelledby="tab-profit" aria-label="結果">
+      <h2>結果</h2>
+      <div id="out"></div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="cta">
+      <b>1件ずつではなく、まとめて管理したい方へ</b>
+      この計算をそのまま2,000行ぶん並べて、月次サマリーと赤字抽出まで自動化したスプレッドシートを配布しています。
+      <a href="https://coconala.com/services/4534061" target="_blank" rel="noopener">物販セラー向け利益管理表を見る</a>
+    </div>
+
+    <h3>計算の前提</h3>
+    <ul>
+      <li>販売手数料のみを計算します。配送代行手数料（FBA）、広告費、楽天のアフィリエイト料、月額の固定費は含みません。</li>
+      <li>Amazonは大口出品が前提です。750円以下の商品は一律5%、下限30円という特例を反映しています。</li>
+      <li>楽天の料率はシステム利用料・楽天ペイ・ポイント原資・安全性確保策の合計です。月額出店料は別途かかります。</li>
+      <li>「服・ファッション小物」のように価格帯ごとに段階適用されるカテゴリは、単一料率で概算します。実額より手数料を多めに見積もる向きの誤差です。</li>
+      <li>価格はすべて税込で入力してください。</li>
+    </ul>
+
+    <h3>料率の出典</h3>
+    <ul id="sources"></ul>
+
+    <div class="meta">
+      <span>料率確認日 <b id="updated">—</b></span>
+      <span>料率データ <b id="ver">—</b></span>
+      <span>なぎさデザイン</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var yen = new Intl.NumberFormat("ja-JP");
+  var el = function (id) { return document.getElementById(id); };
+  var DATA = null;
+  var mode = "profit";
+
+  /* ---------- fee model ---------- */
+  /*<model>*/
+  function rateAt(cat, price) {
+    var t = cat.tiers || [];
+    for (var i = 0; i < t.length; i++) { if (price <= t[i].max) return t[i].rate; }
+    return cat.base;
+  }
+
+  function feeAt(cat, price) {
+    if (!(price > 0)) return 0;
+    var fee = Math.round(price * rateAt(cat, price));
+    if (cat.min > 0 && fee < cat.min) fee = cat.min;
+    return fee;
+  }
+
+  function calc(cat, price, cost, ship, other) {
+    var fee = feeAt(cat, price);
+    var profit = price - cost - ship - other - fee;
+    return {
+      fee: fee,
+      rate: price > 0 ? rateAt(cat, price) : cat.base,
+      profit: profit,
+      margin: price > 0 ? profit / price : null
+    };
+  }
+
+  /* Smallest integer price that reaches the target margin.
+     The continuous solution is computed per rate segment, but the fee is rounded
+     to whole yen, so the real minimum can sit a yen either side of it. Each
+     candidate is therefore searched upward to the first price that clears the
+     target, then downward while it still does, and the lowest wins. */
+  function solvePrice(cat, cost, ship, other, margin) {
+    var fixed = cost + ship + other;
+    if (!(fixed > 0) || !(margin < 1)) return null;
+
+    var segs = [], lo = 0, t = cat.tiers || [], i, k;
+    for (i = 0; i < t.length; i++) { segs.push({ rate: t[i].rate }); lo = t[i].max; }
+    segs.push({ rate: cat.base });
+
+    function ok(p) {
+      if (!(p > 0)) return false;
+      var r = calc(cat, p, cost, ship, other);
+      return r.margin !== null && r.margin >= margin - 1e-9;
+    }
+
+    /* Each start is a continuous solution plus the slack of profit per extra yen.
+       Rounding the fee makes the margin wobble by up to one yen of fee, so the
+       true answer can sit anywhere within 1/slack yen of the start. */
+    var starts = [];
+    for (i = 0; i < segs.length; i++) {
+      var d = 1 - segs[i].rate - margin;
+      if (d > 0) starts.push({ v: fixed / d, slack: d });
+    }
+    if (cat.min > 0 && 1 - margin > 0) starts.push({ v: (fixed + cat.min) / (1 - margin), slack: 1 - margin });
+    if (!starts.length) return null;
+
+    var best = null;
+    for (k = 0; k < starts.length; k++) {
+      var win = Math.min(20000, Math.ceil(3 / Math.max(starts[k].slack, 1e-6)) + 10);
+      var p = Math.max(1, Math.floor(starts[k].v) - 3), n = 0;
+      while (!ok(p) && n < win + 400) { p++; n++; }
+      if (!ok(p)) continue;
+      var lowest = p, q = p - 1;
+      for (n = 0; n < win && q >= 1; n++, q--) { if (ok(q)) lowest = q; }
+      if (best === null || lowest < best) best = lowest;
+    }
+    return best;
+  }
+  /*</model>*/
+
+  /* ---------- helpers ---------- */
+
+  function mallById(id) {
+    for (var i = 0; i < DATA.malls.length; i++) { if (DATA.malls[i].id === id) return DATA.malls[i]; }
+    return DATA.malls[0];
+  }
+
+  function num(id) {
+    var v = parseFloat(el(id).value);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function pct(x) { return (x * 100).toFixed(1) + "%"; }
+
+  function marginClass(m) {
+    if (m === null) return "";
+    if (m < 0) return "bad";
+    if (m < 0.1) return "warn";
+    return "good";
+  }
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function marginalNotice(cat) {
+    if (!cat.marginal) return "";
+    return '<div class="notice"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">' +
+      '<path fill="currentColor" d="M8 1.2 15 14H1L8 1.2Zm0 4.3a.8.8 0 0 0-.8.85l.2 3.1a.6.6 0 0 0 1.2 0l.2-3.1A.8.8 0 0 0 8 5.5Zm0 5.3a.85.85 0 1 0 0 1.7.85.85 0 0 0 0-1.7Z"/></svg>' +
+      '<span><b>このカテゴリは段階制です</b>実際は価格帯ごとに分けて料率が適用されるため、ここでの手数料は多めの概算になります。確定値は売上レポートの手数料実額で確認してください。</span></div>';
+  }
+
+  function mallNote(mall) {
+    return '<p class="mallnote">' + esc(mall.label) + '：' + esc(mall.note) +
+      ' 固定費は' + esc(mall.fixed) + '。</p>';
+  }
+
+  function breakdown(price, cost, ship, other, r) {
+    return '<table class="bd"><tbody>' +
+      '<tr><th scope="row">販売価格</th><td>¥' + yen.format(price) + '</td></tr>' +
+      '<tr class="minus"><th scope="row">販売手数料</th><td>−¥' + yen.format(r.fee) + '</td></tr>' +
+      '<tr class="minus sub"><th scope="row">適用料率</th><td>' + (r.rate * 100).toFixed(1) + '%' +
+        (r.fee === 0 ? '' : (Math.round(price * r.rate) < r.fee ? '（下限 ¥' + yen.format(r.fee) + ' 適用）' : '')) + '</td></tr>' +
+      '<tr class="minus"><th scope="row">仕入れ原価</th><td>−¥' + yen.format(cost) + '</td></tr>' +
+      '<tr class="minus"><th scope="row">送料・配送費</th><td>−¥' + yen.format(ship) + '</td></tr>' +
+      '<tr class="minus"><th scope="row">その他経費</th><td>−¥' + yen.format(other) + '</td></tr>' +
+      '<tr class="total"><th scope="row">利益</th><td>' + (r.profit < 0 ? '−¥' + yen.format(-r.profit) : '¥' + yen.format(r.profit)) + '</td></tr>' +
+      '</tbody></table>';
+  }
+
+  /* ---------- renderers ---------- */
+
+  function renderProfit() {
+    var mall = mallById(el("mall").value);
+    var cat = mall.categories[el("cat").selectedIndex] || mall.categories[0];
+    var price = num("price"), cost = num("cost"), ship = num("ship"), other = num("other");
+
+    if (!(price > 0)) {
+      el("out").innerHTML = '<p class="headnote">販売価格を入れると利益が出ます。</p>';
+      return;
+    }
+
+    var r = calc(cat, price, cost, ship, other);
+    el("out").innerHTML =
+      '<div class="headline">' +
+        '<span class="big ' + (r.profit < 0 ? 'neg' : 'pos') + '">' +
+          (r.profit < 0 ? '−¥' : '¥') + yen.format(Math.abs(r.profit)) + '</span>' +
+        '<span class="pill ' + marginClass(r.margin) + '">' + pct(r.margin) + ' <small>利益率</small></span>' +
+      '</div>' +
+      '<p class="headnote">' + esc(mall.label) + ' ／ ' + esc(cat.label) + ' で1個売ったときの手残りです。</p>' +
+      breakdown(price, cost, ship, other, r) +
+      marginalNotice(cat) +
+      mallNote(mall);
+  }
+
+  function renderPrice() {
+    var mall = mallById(el("mall").value);
+    var cat = mall.categories[el("cat").selectedIndex] || mall.categories[0];
+    var cost = num("cost"), ship = num("ship"), other = num("other");
+    var tv = parseFloat(el("target").value);
+    var target = isFinite(tv) ? tv / 100 : 0;
+
+    if (!(cost + ship + other > 0)) {
+      el("out").innerHTML = '<p class="headnote">仕入れ原価を入れると、必要な売値が出ます。</p>';
+      return;
+    }
+    if (target >= 1) {
+      el("out").innerHTML = '<p class="headnote">目標利益率は100%未満で指定してください。</p>';
+      return;
+    }
+
+    var price = solvePrice(cat, cost, ship, other, target);
+    if (price === null) {
+      el("out").innerHTML =
+        '<div class="headline"><span class="big neg">達成不可</span></div>' +
+        '<p class="headnote">手数料率 ' + (cat.base * 100).toFixed(1) + '% のこのカテゴリでは、利益率 ' +
+        (target * 100).toFixed(1) + '% に届く売値がありません。目標を下げるか、原価と経費を見直してください。</p>' +
+        mallNote(mall);
+      return;
+    }
+
+    var r = calc(cat, price, cost, ship, other);
+    el("out").innerHTML =
+      '<div class="headline">' +
+        '<span class="big pos">¥' + yen.format(price) + '</span>' +
+        '<span class="unit">以上で売る</span>' +
+        '<span class="pill ' + marginClass(r.margin) + '">' + pct(r.margin) + ' <small>実際の利益率</small></span>' +
+      '</div>' +
+      '<p class="headnote">' + esc(mall.label) + ' ／ ' + esc(cat.label) + ' で利益率 ' +
+        (target * 100).toFixed(1) + '% を確保できる最低価格です。1円単位に切り上げているため、実際の利益率は目標を少し上回ります。</p>' +
+      breakdown(price, cost, ship, other, r) +
+      marginalNotice(cat) +
+      mallNote(mall);
+  }
+
+  function renderCompare() {
+    var price = num("price"), cost = num("cost"), ship = num("ship"), other = num("other");
+
+    if (!(price > 0)) {
+      el("out").innerHTML = '<p class="headnote">販売価格を入れると3モールを比べられます。</p>';
+      return;
+    }
+
+    var amazon = mallById("amazon"), rakuten = mallById("rakuten"), mercari = mallById("mercari");
+    var picks = [
+      { mall: amazon, cat: amazon.categories[el("acat").selectedIndex] || amazon.categories[0] },
+      { mall: rakuten, cat: rakuten.categories[el("rplan").selectedIndex] || rakuten.categories[0] },
+      { mall: mercari, cat: mercari.categories[0] }
+    ];
+
+    var rows = picks.map(function (p) {
+      var r = calc(p.cat, price, cost, ship, other);
+      return { label: p.mall.label, sub: p.cat.label, fixed: p.mall.fixed, cat: p.cat, r: r };
+    });
+
+    var best = rows.reduce(function (a, b) { return b.r.profit > a.r.profit ? b : a; });
+    var span = Math.max.apply(null, rows.map(function (x) { return Math.abs(x.r.profit); })) || 1;
+
+    var html = '<div class="headline"><span class="pill">¥' + yen.format(price) +
+      ' <small>この売値での比較</small></span></div>' +
+      '<p class="headnote">同じ原価・経費で、どのモールに出すと手残りが多いかを比べます。棒の長さは利益額です。</p><div class="cmp">';
+
+    rows.forEach(function (x) {
+      var neg = x.r.profit < 0;
+      html += '<div class="row' + (x === best && !neg ? ' best' : '') + '">' +
+        '<div class="who">' + esc(x.label) +
+          (x === best && !neg ? '<span class="chip">手残り最大</span>' : '') +
+          '<span class="sub">' + esc(x.sub) + ' ／ 手数料 ' + (x.r.rate * 100).toFixed(1) + '%</span></div>' +
+        '<div class="amt' + (neg ? ' neg' : '') + '">' + (neg ? '−¥' : '¥') + yen.format(Math.abs(x.r.profit)) +
+          '<em>利益率 ' + pct(x.r.margin) + ' ／ 手数料 ¥' + yen.format(x.r.fee) + '</em></div>' +
+        '<div class="track"><div class="bar' + (neg ? ' neg' : '') + '" style="width:' +
+          (Math.abs(x.r.profit) / span * 100).toFixed(2) + '%"></div></div>' +
+        '</div>';
+    });
+
+    html += '</div>';
+
+    var marg = rows.filter(function (x) { return x.cat.marginal; });
+    if (marg.length) html += marginalNotice(marg[0].cat);
+
+    html += '<p class="mallnote">月額の固定費は利益に含めていません。Amazon は' + esc(amazon.fixed) +
+      '、楽天市場は' + esc(rakuten.fixed) + '、メルカリは' + esc(mercari.fixed) +
+      'です。出品数が少ないうちは、この固定費のほうが手数料差より大きく効きます。</p>';
+
+    el("out").innerHTML = html;
+  }
+
+  function render() {
+    if (mode === "profit") renderProfit();
+    else if (mode === "price") renderPrice();
+    else renderCompare();
+  }
+
+  /* ---------- wiring ---------- */
+
+  function fillCats() {
+    var mall = mallById(el("mall").value);
+    el("cat-label").textContent = mall.pick;
+    el("cat").innerHTML = mall.categories.map(function (c) {
+      return '<option>' + esc(c.label) + '</option>';
+    }).join("");
+  }
+
+  function setMode(next) {
+    mode = next;
+    ["profit", "price", "compare"].forEach(function (m) {
+      el("tab-" + m).setAttribute("aria-selected", String(m === next));
+    });
+    el("panel-profit").setAttribute("aria-labelledby", "tab-" + next);
+    el("f-price").hidden = (next === "price");
+    el("f-target").hidden = (next !== "price");
+    el("f-single").hidden = (next === "compare");
+    el("f-multi").hidden = (next !== "compare");
+    render();
+  }
+
+  function boot(data) {
+    DATA = data;
+
+    el("mall").innerHTML = data.malls.map(function (m) {
+      return '<option value="' + esc(m.id) + '">' + esc(m.label) + '</option>';
+    }).join("");
+    fillCats();
+    el("mall").value = "amazon";
+    fillCats();
+    el("cat").selectedIndex = 4; /* ホーム・キッチン */
+
+    var amazon = mallById("amazon"), rakuten = mallById("rakuten");
+    el("acat").innerHTML = amazon.categories.map(function (c) { return '<option>' + esc(c.label) + '</option>'; }).join("");
+    el("acat").selectedIndex = 4;
+    el("rplan").innerHTML = rakuten.categories.map(function (c) { return '<option>' + esc(c.label) + '</option>'; }).join("");
+
+    el("updated").textContent = data.updated;
+    el("ver").textContent = "v" + data.version;
+    el("sources").innerHTML = data.sources.map(function (s) {
+      return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + '</a></li>';
+    }).join("");
+
+    el("mall").addEventListener("change", function () { fillCats(); render(); });
+    ["cost", "ship", "other", "price", "target", "cat", "acat", "rplan"].forEach(function (id) {
+      el(id).addEventListener("input", render);
+      el(id).addEventListener("change", render);
+    });
+    ["profit", "price", "compare"].forEach(function (m) {
+      el("tab-" + m).addEventListener("click", function () { setMode(m); });
+    });
+
+    render();
+  }
+
+  fetch("fees.json")
+    .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+    .then(boot)
+    .catch(function () {
+      el("out").innerHTML = '<p class="headnote">料率データ（fees.json）を読み込めませんでした。' +
+        'ページを再読み込みしてください。</p>';
+    });
+})();
+</script>

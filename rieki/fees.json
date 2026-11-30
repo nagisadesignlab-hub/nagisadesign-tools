@@ -1,0 +1,53 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-11-30",
+  "note": "販売手数料のみ。配送代行手数料・月額固定費・広告費・アフィリエイト料は含みません。価格は税込前提。",
+  "sources": [
+    { "label": "Amazon 出品にかかる費用", "url": "https://sell.amazon.co.jp/pricing" },
+    { "label": "楽天市場 出店プラン", "url": "https://www.rakuten.co.jp/ec/plan/" },
+    { "label": "メルカリ 販売手数料", "url": "https://jp-help.mercari.com/" }
+  ],
+  "malls": [
+    {
+      "id": "amazon",
+      "label": "Amazon",
+      "pick": "カテゴリ",
+      "fixed": "大口出品 月額4,900円",
+      "note": "大口出品が前提です。FBAを使う場合の配送代行手数料は「送料・配送費」に入れてください。",
+      "categories": [
+        { "label": "本・CD・DVD", "base": 0.154, "tiers": [], "min": 0 },
+        { "label": "エレクトロニクス", "base": 0.084, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 },
+        { "label": "パソコン・周辺機器", "base": 0.084, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 },
+        { "label": "家電・カメラ", "base": 0.084, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 },
+        { "label": "ホーム・キッチン", "base": 0.154, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 },
+        { "label": "ビューティー", "base": 0.104, "tiers": [{ "max": 750, "rate": 0.05 }, { "max": 1500, "rate": 0.084 }], "min": 30 },
+        { "label": "スポーツ", "base": 0.104, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 },
+        { "label": "おもちゃ・ホビー", "base": 0.104, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 },
+        { "label": "服・ファッション小物", "base": 0.124, "tiers": [{ "max": 750, "rate": 0.05 }, { "max": 2500, "rate": 0.084 }], "min": 30, "marginal": true },
+        { "label": "その他", "base": 0.154, "tiers": [{ "max": 750, "rate": 0.05 }], "min": 30 }
+      ]
+    },
+    {
+      "id": "rakuten",
+      "label": "楽天市場",
+      "pick": "出店プラン",
+      "fixed": "月額出店料 25,000〜130,000円",
+      "note": "システム利用料・楽天ペイ・ポイント原資・安全性確保策の合計です。アフィリエイト料は含みません。",
+      "categories": [
+        { "label": "スタンダードプラン", "base": 0.07, "tiers": [], "min": 0 },
+        { "label": "がんばれ!プラン", "base": 0.09, "tiers": [], "min": 0 },
+        { "label": "その他", "base": 0.08, "tiers": [], "min": 0 }
+      ]
+    },
+    {
+      "id": "mercari",
+      "label": "メルカリ",
+      "pick": "区分",
+      "fixed": "固定費なし",
+      "note": "全カテゴリ一律10%です。",
+      "categories": [
+        { "label": "一律", "base": 0.1, "tiers": [], "min": 0 }
+      ]
+    }
+  ]
+}

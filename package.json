@@ -1,0 +1,13 @@
+{
+  "name": "nagisadesign-tools",
+  "version": "1.0.0",
+  "description": "物販セラー向けの利益計算ツール（Amazon / 楽天市場 / メルカリ）",
+  "private": true,
+  "scripts": {
+    "test": "node test/verify.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  },
+  "license": "MIT"
+}
