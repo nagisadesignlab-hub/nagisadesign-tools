@@ -1,8 +1,31 @@
-<title>物販利益計算ツール</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>物販利益計算ツール | なぎさデザイン</title>
+<meta name="description" content="Amazon・楽天市場・メルカリの販売手数料を引いて、物販1商品あたりの利益・必要な売値・モール間の差を計算する無料ツール。インストール不要、ブラウザだけで使えます。">
+<link rel="canonical" href="https://nagisadesign.com/tools/rieki/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="物販利益計算ツール｜なぎさデザイン">
+<meta property="og:description" content="Amazon・楽天市場・メルカリの販売手数料を引いて、物販1商品あたりの利益・必要な売値・モール間の差を計算する無料ツール。インストール不要、ブラウザだけで使えます。">
+<meta property="og:url" content="https://nagisadesign.com/tools/rieki/">
+<meta property="og:image" content="https://nagisadesign.com/tools/rieki/ogp.png">
+<meta property="og:site_name" content="なぎさデザイン">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
+
+  /* base reset — provided by the host when embedded, needed when standalone */
+  html { -webkit-text-size-adjust: 100%; }
+  :root {
+    color-scheme: light;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body { margin: 0; }
+  img { max-width: 100%; }
   /* layout: one column — input card, then result card; side by side from 820px up */
   :root {
     --bg: #f5f8f9;
@@ -140,6 +163,7 @@
     box-shadow: 0 1px 3px rgba(0,0,0,.07);
   }
   .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (max-width: 430px) { .tabs button { font-size: .8rem; padding: 9px 6px; } }
 
   /* ---- panels ---- */
   .cols { display: grid; gap: 18px; }
@@ -327,7 +351,8 @@
   .cta b { display: block; margin-bottom: 3px; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 </style>
-
+</head>
+<body>
 <div class="wrap">
   <header>
     <div class="brand"><b>なぎさデザイン</b><span>物販セラー向けツール</span></div>
@@ -422,7 +447,8 @@
     <div class="meta">
       <span>料率確認日 <b id="updated">—</b></span>
       <span>料率データ <b id="ver">—</b></span>
-      <span>なぎさデザイン</span>
+      <span>制作 <a href="https://nagisadesign.com/">なぎさデザイン</a></span>
+      <span><a href="https://github.com/nagisadesignlab-hub/nagisadesign-tools">ソースコード</a></span>
     </div>
   </footer>
 </div>
@@ -743,3 +769,5 @@
     });
 })();
 </script>
+</body>
+</html>

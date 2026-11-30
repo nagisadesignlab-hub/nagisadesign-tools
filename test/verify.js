@@ -153,15 +153,22 @@ check('料率15.4%で利益率85%は不可', solvePrice(cat('ホーム・キッ�
 check('原価0なら解なし', solvePrice(cat('ホーム・キッチン'), 0, 0, 0, 0.2), null);
 check('料率15.4%で利益率84.5%は可', solvePrice(cat('ホーム・キッチン'), 1000, 0, 0, 0.845) > 0, true);
 
-/* ---------- 5. drive the real page ---------- */
+console.log('[5] 単体のHTML文書として成立しているか');
+check('doctype がある', /^<!doctype html>/i.test(HTML.trim()), true);
+check('charset を自前で宣言している', /<meta\s+charset=["']?utf-8/i.test(HTML), true);
+check('viewport を自前で宣言している', /<meta\s+name=["']viewport["']/i.test(HTML), true);
+check('lang="ja" がある', /<html[^>]*\slang=["']ja["']/i.test(HTML), true);
+check('body の margin を自前で打ち消している', /body\s*\{\s*margin:\s*0/.test(HTML), true);
+
+/* ---------- 6. drive the real page ---------- */
 
 (async () => {
-  console.log('[5] rendered page');
+  console.log('[6] 実画面での照合');
   const server = http.createServer((req, res) => {
     const f = req.url === '/' ? 'index.html' : req.url.replace(/^\//, '').split('?')[0];
     const p = path.join(DIR, path.basename(f));
     if (!fs.existsSync(p)) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'Content-Type': f.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8' });
+    res.writeHead(200, { 'Content-Type': f.endsWith('.json') ? 'application/json' : 'text/html' });
     res.end(fs.readFileSync(p));
   }).listen(8731);
 
@@ -174,6 +181,9 @@ check('料率15.4%で利益率84.5%は可', solvePrice(cat('ホーム・キッ�
     if (m.type() === 'error' && !/ERR_TUNNEL_CONNECTION_FAILED|fonts\.googleapis/.test(m.text())) errors.push(m.text());
   });
   await page.goto('http://127.0.0.1:8731/', { waitUntil: 'networkidle' });
+
+  check('ブラウザが UTF-8 と解釈する', await page.evaluate(() => document.characterSet), 'UTF-8');
+  check('日本語が化けていない', (await page.textContent('h1')).includes('物販の利益'), true);
 
   const money = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) * (String(s).indexOf('−') === 0 ? -1 : 1);
 
